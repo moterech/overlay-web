@@ -1,0 +1,27 @@
+{
+  "name": "overlay-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Overlay DSL in the browser: video overlays edited by hand, by GUI tools and by Claude.",
+  "license": "EPL-2.0",
+  "author": "moterech",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "shadow-cljs release app server",
+    "start": "node out/server.js",
+    "test": "shadow-cljs compile test && node out/test.js",
+    "e2e": "node e2e/run.mjs",
+    "screenshot": "node e2e/screenshot.mjs"
+  },
+  "dependencies": {
+    "mediabunny": "1.66.8",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "puppeteer-core": "26.3.0",
+    "shadow-cljs": "3.7.1"
+  }
+}

@@ -1,0 +1,30 @@
+;; shadow-cljs configuration
+{:source-paths ["src" "test"]
+
+ :dependencies [[reagent/reagent "2.0.1"]
+                [org.babashka/sci "0.15.60"]
+                [com.cognitect/transit-cljs "0.8.280"]]
+
+ :builds
+ {;; The browser app: the host (main) and the script sandbox (worker).
+  :app {:target :browser
+        :output-dir "public/js"
+        :asset-path "/js"
+        :modules {:shared {:entries [overlay.state overlay.wire]}
+                  :main {:init-fn overlay.host.app/init
+                         :depends-on #{:shared}}
+                  :worker {:init-fn overlay.worker/init
+                           :depends-on #{:shared}
+                           :web-worker true}}
+        :compiler-options {:output-feature-set :es2021}}
+
+  ;; The local server: static files and the Claude API proxy.
+  :server {:target :node-script
+           :main overlay.server/main
+           :output-to "out/server.js"}
+
+  ;; Unit tests under Node.
+  :test {:target :node-test
+         :output-to "out/test.js"
+         :ns-regexp "-test$"
+         :autorun false}}}
