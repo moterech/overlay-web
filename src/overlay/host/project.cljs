@@ -5,12 +5,12 @@
   the file: after opening a project, the user picks the video again."
   (:require [clojure.string :as str]
             [overlay.state :as st]
-            [overlay.wire :as wire]
+            [overlay.project-file :as pf]
             [overlay.host.engine :as eng]
             [overlay.host.render :as render]
             [overlay.host.video :as video]))
 
-(def format-id "overlay-web-project/1")
+(def format-id pf/format-id)
 
 (defonce saved-at (atom 0))   ; undo depth at the last save, for the unsaved-changes warning
 
@@ -34,16 +34,17 @@
 
 (defn data []
   (let [w @eng/world]
-    {:format format-id
-     :state (select-keys w [:doc :extra :undo :redo])
-     :project (select-keys @eng/project [:scripts :history :images :video :settings])}))
+    (array-map :format format-id
+               :state (select-keys w [:doc :extra :undo :redo])
+               :project (select-keys @eng/project [:scripts :history :images :video :settings]))))
 
 (defn save! []
   (if (st/in-txn? eng/world)
     (eng/log! :warning "finish the current edit or approval first")
-    (do (download-text! (wire/encode (data)) (str (project-name) ".ovw") "application/json")
-        (reset! saved-at (count (:undo @eng/world)))
-        (eng/log! :info "project saved"))))
+    (try (download-text! (pf/encode (data)) (str (project-name) pf/extension) pf/mime-type)
+         (reset! saved-at (count (:undo @eng/world)))
+         (eng/log! :info "project saved")
+         (catch :default e (eng/log! :error (str "save project: " (ex-message e)))))))
 
 (defn unsaved? [] (not= @saved-at (count (:undo @eng/world))))
 
@@ -53,8 +54,6 @@
     (:video proj) (assoc :video_001 (video/resource (get-in proj [:video :info])))))
 
 (defn load-data! [d]
-  (when-not (and (map? d) (= format-id (:format d)))
-    (throw (ex-info "not an overlay-web project file" {})))
   (let [proj (merge {:scripts {} :history [] :images {} :video nil :settings eng/default-settings} (:project d))
         state (:state d)]
     (reset! render/images {})
@@ -77,7 +76,7 @@
 
 (defn open! [file]
   (-> (read-file file :text)
-      (.then #(load-data! (wire/decode %)))
+      (.then #(load-data! (pf/decode %)))
       (.then #(eng/log! :info (str "opened " (.-name file))))
       (.catch #(eng/log! :error (str "open project: " (ex-message %))))))
 

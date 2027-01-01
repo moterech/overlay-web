@@ -45,7 +45,7 @@ This keeps editing simple enough to do by conversation, with nothing to line up 
   - They run in a sandbox.
   - Big changes, such as many new overlays or any deletion, ask for your approval first.
 - **Export.** MP4 (H.264) with the overlays burnt in and the original audio kept. The export is exactly what the preview shows.
-- **Projects.** Saved as one `.ovw` file that you can open again later.
+- **Projects.** Saved as one plain-text `.edn` file that you can open again later, or read and diff.
 
 ## Quick start
 

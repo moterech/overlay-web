@@ -4,6 +4,9 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+- **Breaking:** projects are saved as plain EDN (`.edn`, format
+  `overlay-web-project/2`) instead of transit JSON (`.ovw`). Old `.ovw` files
+  can no longer be opened.
 - Documentation for a standalone project: a user guide, an architecture
   overview and a roadmap toward a hosted version. The README is rewritten
   for people making videos.

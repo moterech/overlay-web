@@ -9,7 +9,9 @@
             [overlay.host.chat :as chat]
             [overlay.host.preview :as preview]
             [overlay.host.video :as video]
-            [overlay.host.ui :as ui]))
+            [overlay.host.ui :as ui]
+            [overlay.host.project :as project]
+            [overlay.project-file :as pf]))
 
 (defonce results (atom []))
 
@@ -233,6 +235,19 @@
                      (check "export: WebCodecs writes an MP4 with the overlays burnt in"
                             (and buf (> (.-byteLength buf) 2000) (= "ftyp" tag)) (str (some-> buf .-byteLength) " bytes " tag)))))))))
 
+(defn- project-checks []
+  (let [before-doc (:doc @eng/world)
+        before-undo (count (:undo @eng/world))
+        before-scripts (:scripts @eng/project)
+        text (pf/encode (project/data))]
+    (project/load-data! (pf/decode text))
+    (check "project: saved as EDN and reopened with the same document, undo history and scripts"
+           (and (= before-doc (:doc @eng/world)) (= before-undo (count (:undo @eng/world)))
+                (= before-scripts (:scripts @eng/project)) (seq before-scripts))
+           (str (count text) " chars"))
+    (check "project: the undo history still works after reopening"
+           (do (eng/undo!) (not= before-doc (:doc @eng/world))))))
+
 (defn start! []
   (swap! eng/app assoc :selftest true :auto-approve :approve)
   (set! (.-overlaySelftest js/window)
@@ -240,6 +255,7 @@
           (-> (core-checks)
               (.then chat-checks)
               (.then video-checks)
+              (.then project-checks)
               (.catch (fn [e] (check "selftest crashed" false (str (ex-message e) " " (.-stack e)))))
               (.finally (fn []
                           (publish! true)

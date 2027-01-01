@@ -24,7 +24,8 @@ This page explains how overlay-web is built, for contributors. If you only want 
 | Renderer | `overlay.host.render` | One canvas renderer for the preview, the assistant's images and the export. |
 | Video | `overlay.host.video` | Probing, preview playback (`requestVideoFrameCallback`), exact-frame snapshots from a second video element, and export through a mediabunny `Conversion` that copies the audio. |
 | Preview | `overlay.host.preview` | Pointer editing on the canvas, captures, and the preview images sent to the assistant. |
-| Projects | `overlay.host.project` | `.ovw` files (transit JSON): document, undo/redo, script versions, history, imported images, video metadata. |
+| Projects | `overlay.host.project` | Saving and opening projects: document, undo/redo, script versions, history, imported images, video metadata. |
+| Project file format | `overlay.project-file` | Plain EDN, written and checked here (see Design notes). Pure, so it is unit-tested under Node. |
 | Assistant | `overlay.host.chat` | The Claude tool loop, the editor-activity digest, throttled suggestions, and the tuning-panel rule. |
 | UI | `overlay.host.ui`, `overlay.host.app` | Reagent components, keyboard shortcuts, dialogs. |
 | Server | `overlay.server` | Static files with strict CSPs, and the `/api/messages` relay that holds the API key. |
@@ -91,5 +92,10 @@ Release builds must finish with no warnings.
 
 - **Preview.** It draws the `<video>` element directly onto the canvas; exact frames for export and assistant images come from a second, seeked video element. There is no frame cache on disk.
 - **Fonts.** The renderer uses a fixed font list with CJK fallbacks, so Japanese text looks the same in the preview, the assistant's images and the export.
+- **Project files** are plain EDN: one map with `:format "overlay-web-project/2"`, `:state` and `:project`.
+  - They are written with one top-level key per line.
+  - They are read with the strict EDN reader (`cljs.tools.reader.edn`), so nothing is evaluated and only `#inst` and `#uuid` tags are accepted.
+  - Saving reads the text back and refuses to write a file that wouldn't reopen as the same value.
+  - Worker messages still use transit, which is faster for the many small messages.
 - **Projects and files.** Browsers can't keep file paths, so a project stores the video's name and metadata, and the user opens the video again after opening a project. Imported images are embedded as data URLs.
 - **Approval thresholds.** The defaults are more than 3 creations, any deletion, or more than 20 writes. They can be overridden in `localStorage` as `overlay.thresholds`, capped by the host policy (10, 0, 100). There is no settings dialog yet.

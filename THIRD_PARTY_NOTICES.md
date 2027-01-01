@@ -11,6 +11,7 @@ available at the location given.
 | Google Closure Library | (via ClojureScript) | Apache-2.0 | https://github.com/google/closure-library |
 | SCI (Small Clojure Interpreter) | 0.15.60 | EPL-1.0 | https://github.com/babashka/sci |
 | edamame | 1.6.44 | EPL-1.0 | https://github.com/borkdude/edamame |
+| tools.reader | 1.6.0 | EPL-1.0 | https://github.com/clojure/tools.reader |
 | sci.impl.types | 0.0.3 | EPL-1.0 | https://github.com/babashka/sci.impl.types |
 | Reagent | 2.0.1 | MIT | https://github.com/reagent-project/reagent |
 | React, React DOM, scheduler | 19.3.1 / 0.28.0 | MIT | https://github.com/facebook/react |

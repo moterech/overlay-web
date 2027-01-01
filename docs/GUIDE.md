@@ -107,7 +107,7 @@ Click **Export MP4**. The editor renders every frame with the overlays and keeps
 
 ## 10. Save and reopen
 
-- **Save Project** downloads a `.ovw` file. It contains every overlay, animation, script, undo history and imported image.
+- **Save Project** downloads a `.edn` file (plain text in the [EDN](https://github.com/edn-format/edn) data format). It contains every overlay, animation, script, undo history and imported image.
 - **Open Project…** loads one back. Browsers can't remember where your video file was, so **open the video again** afterwards. The project remembers its name.
 - **New** starts over. It asks first if there are unsaved changes.
 

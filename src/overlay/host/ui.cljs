@@ -62,7 +62,7 @@
         busy (:busy @eng/app)]
     [:div.toolbar
      [:button {:on-click #(when (or (not (project/unsaved?)) (js/confirm "Discard unsaved changes?")) (project/new!))} "New"]
-     [file-button "Open Project…" ".ovw,application/json" project/open!]
+     [file-button "Open Project…" ".edn,application/edn" project/open!]
      [:button {:on-click project/save!} "Save Project"]
      [:span.sep]
      [file-button "Open Video…" "video/*,.mp4,.mov,.webm,.mkv" project/open-video! "open-video"]

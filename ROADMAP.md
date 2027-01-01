@@ -32,7 +32,7 @@ The app is already almost entirely client-side: video decoding, preview, renderi
   - a hosted relay with accounts, quotas and abuse protection;
   - both, with the editor usable without either.
 - [ ] **Replace the localhost protections.** Today the server relies on a per-launch token, `Origin` and `Host` checks, and binding to 127.0.0.1. A hosted relay needs real sessions, rate limits, request-size and cost limits, and logging that doesn't keep user content.
-- [ ] **Projects in the browser:** save to browser storage or to a file the user picks (File System Access API where available), alongside `.ovw` downloads. Keep projects portable.
+- [ ] **Projects in the browser:** save to browser storage or to a file the user picks (File System Access API where available), alongside `.edn` downloads. Keep projects portable.
 - [ ] **Browser coverage:** test and fill gaps in Edge, Firefox and Safari (WebCodecs encoding, `requestVideoFrameCallback`), Windows and Linux. Say clearly what each browser can do.
 - [ ] **Performance on ordinary laptops:** long and 4K videos, export speed, memory use.
 - [ ] **Privacy policy and terms** for the hosted site. They must explain what is sent to Anthropic when the assistant is used (messages, a project description, recent editor actions, preview frames) and state that nothing else leaves the browser.
