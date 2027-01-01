@@ -13,7 +13,8 @@ all welcome.
 
 Good places to start are the "Next" items on the roadmap. Those are everyday
 editing features that don't need scripts. For bigger changes, open an issue
-first so we can agree on the approach.
+first so we can agree on the approach. Larger features get a product requirements
+document in [docs/prd](docs/prd/) before they are built.
 
 ## Scope: no timeline
 
