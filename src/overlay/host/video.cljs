@@ -81,20 +81,28 @@
     (when (> (js/Math.abs (- (.-currentTime el) (frame-time f))) 0.0005)
       (set! (.-currentTime el) (frame-time f)))))
 
-(defn frame-at
-  "Promise of a drawable showing frame f (or nil without a video), from a
-  second video element so the preview is not disturbed."
-  [f]
+(defonce ^:private snap-queue (atom (js/Promise.resolve nil)))
+
+(defn with-frame
+  "Promise of (consume drawable) for frame f of the video (drawable nil
+  without a video). It uses a second video element so the preview is not
+  disturbed; calls are serialised, and consume runs while the element still
+  shows frame f, so it must draw synchronously."
+  [f consume]
   (if-let [el (:snap @v)]
-    (js/Promise.
-     (fn [resolve _]
-       (let [t (frame-time f)
-             done (fn [] (resolve el))]
-         (if (and (>= (.-readyState el) 2) (< (js/Math.abs (- (.-currentTime el) t)) 0.0005))
-           (done)
-           (do (.addEventListener el "seeked" done #js {:once true})
-               (set! (.-currentTime el) t))))))
-    (js/Promise.resolve nil)))
+    (let [run (fn []
+                (js/Promise.
+                 (fn [resolve reject]
+                   (let [t (frame-time f)
+                         done (fn [] (try (resolve (consume el)) (catch :default e (reject e))))]
+                     (if (and (>= (.-readyState el) 2) (< (js/Math.abs (- (.-currentTime el) t)) 0.0005))
+                       (done)
+                       (do (.addEventListener el "seeked" done #js {:once true})
+                           (set! (.-currentTime el) t)))))))
+          p (.then @snap-queue run run)]
+      (reset! snap-queue (.catch p (fn [_] nil)))
+      p)
+    (js/Promise.resolve (consume nil))))
 
 ;; --- playback -----------------------------------------------------------------------
 

@@ -4,6 +4,10 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+- Fixed: images rendered for the assistant (previews, close-ups, captures)
+  could show the wrong frame when two were requested at once, because they
+  share one hidden video element. Access to it is now queued, and each
+  caller draws while the element shows its frame.
 - **Breaking:** projects are saved as plain EDN (`.edn`, format
   `overlay-web-project/2`) instead of transit JSON (`.ovw`). Old `.ovw` files
   can no longer be opened.

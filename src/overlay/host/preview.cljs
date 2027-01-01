@@ -115,8 +115,8 @@
   "Promise of [base64 info] for frame f: region [x0 y0 x1 y1] in project
   pixels (nil = whole frame), out-w pixels wide."
   [f region out-w]
-  (-> (video/frame-at f)
-      (.then (fn [src]
+  (-> (video/with-frame f
+        (fn [src]
                (let [world @eng/world
                      [W H] (doc-size)
                      full (canvas W H)
