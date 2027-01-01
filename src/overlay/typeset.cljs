@@ -1,12 +1,12 @@
 (ns overlay.typeset
-  "Line breaking and paging for long text overlays (D20, TXT-*).
+  "Line breaking and paging for long text overlays.
 
   The layout depends only on the text and the overlay's properties, so it is
-  deterministic and independent of installed fonts (STM-08). Widths are
+  deterministic and independent of installed fonts. Widths are
   counted in em: full-width characters are 1, half-width ones (ASCII, Latin,
-  half-width katakana) 0.5. The line length is size.w / fontsize em (D21).
+  half-width katakana) 0.5. The line length is size.w / fontsize em.
 
-  Concepts follow the typesetreaming PoC (JLReq / JIS X 4051 basics):
+  Concepts follow the basics of JLReq and JIS X 4051:
   kinsoku shori with push-back (oidashi), yakumono compression, no breaks
   inside Latin words, ranked phrase boundaries in place of bunsetsu analysis,
   and pages timed by character count with a minimum display time."

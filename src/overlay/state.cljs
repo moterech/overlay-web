@@ -1,5 +1,5 @@
 (ns overlay.state
-  "The editing state: the single source of truth (D2, STM-01).
+  "The editing state: the single source of truth.
 
   A world is a map held in an atom:
     :doc        the document (elements, order, animations, fps, size, video)
@@ -9,8 +9,8 @@
     :undo :redo linear stacks of {:label :before :after}
     :resources  video and image resources
 
-  Every mutation happens inside a transaction (STM-05), which counts the
-  creations, deletions and writes used for approval (AI-04, D14). The same
+  Every mutation happens inside a transaction, which counts the
+  creations, deletions and writes used for approval. The same
   functions run in the host and in the script worker, so the worker can
   execute a script against its own copy and the host can replay the
   recorded calls exactly."
@@ -18,7 +18,7 @@
             [overlay.typeset :as ts]))
 
 (def api-version "0.2.0")
-(def undo-limit 500)                      ; D17
+(def undo-limit 500)
 (def limits {:overlays 500 :animations 2000})
 (def fonts ["Helvetica" "Times" "Courier" "Menlo" "Avenir" "Georgia"])
 (def builtin-resources
@@ -135,7 +135,7 @@
 
 (defn resolve-path
   "Leaves addressed by a property path: the leaf itself, or every leaf below a
-  composite path such as :position or :shadow (hierarchical paths, D7)."
+  composite path such as :position or :shadow (hierarchical paths)."
   [type path]
   (let [all (leaves type)
         p (->kw path)]
@@ -235,7 +235,7 @@
       (mapv #(get-in e [:props %]) ls))))
 
 ;; ---------------------------------------------------------------------------
-;; Transactions, undo/redo (STM-04, STM-05)
+;; Transactions, undo/redo
 
 (defn- snapshot [world] [(:doc world) (:extra world)])
 
@@ -270,7 +270,7 @@
         (do (swap! w assoc :txn nil) nil)
         (do (swap! w (fn [world]
                        (let [u (conj (:undo world) {:label label :before before :after after})]
-                         (assoc world :txn nil :redo []   ; linear stack (D17)
+                         (assoc world :txn nil :redo []   ; linear stack
                                 :undo (if (> (count u) undo-limit) (subvec u (- (count u) undo-limit)) u)))))
             info)))))
 
@@ -294,7 +294,7 @@
   (let [txn (:txn @w)]
     (when-not txn (fail [:state :notxn] "state changes require a transaction"))
     (when (:readonly txn)
-      (fail [:state :readonly] "state is read-only while a GUI tool's top-level code runs (STM-09); change state in callbacks"))))
+      (fail [:state :readonly] "state is read-only while a GUI tool's top-level code runs; change state in callbacks"))))
 
 (defn- count! [w what n] (swap! w update-in [:txn what] + n))
 
@@ -338,7 +338,7 @@
                 :props (into {} (map (fn [[k spec]] [k (nth spec 3)]) all))}
             e (reduce (fn [e [k v]] (apply-prop world e k v)) e0 (dissoc o :type :parent))]
         (swap! w #(-> % (assoc-in [:doc :elements id] e) (update-in [:doc :order] conj id)))
-        ;; Initial values are part of the creation, not writes (AI-04).
+        ;; Initial values are part of the creation, not writes.
         (count! w :creations 1)
         id))))
 
@@ -425,7 +425,7 @@
 (defn overlay-lower [w id] (reorder! w id :bottom))
 
 ;; ---------------------------------------------------------------------------
-;; Time model (D19): no timeline. Every overlay exists for the whole video and
+;; Time model: no timeline. Every overlay exists for the whole video and
 ;; every animation runs from the first frame to the last; animations are
 ;; evaluated at progress p = frame / (N - 1).
 
@@ -503,7 +503,7 @@
   (doseq [k [:start :duration :end :delay :frames]]
     (when (contains? o k)
       (fail [:usage k] (str "animations have no " k ": every animation runs from the first frame of the video"
-                            " to the last (D19); for uneven timing use {:type :keyframe :keys [[progress value] ...]}"
+                            " to the last; for uneven timing use {:type :keyframe :keys [[progress value] ...]}"
                             " with progress 0..1"))))
   (when-let [bad (seq (remove #{:type :property :from :to :easing :keys} (keys o)))]
     (fail [:usage (first bad)] (str "unknown option " (first bad) ", expected one of: :type :property :from :to :easing :keys")))

@@ -63,7 +63,7 @@
                 (doseq [i (range 1 5)] (st/overlay-create w (keyword (str "t" i)) {:type :text :parent :g}))))
     (st/begin! w :callback)
     (st/overlay-configure w :g {:opacity 0.5})
-    (is (= 5 (:writes (st/counters w))) "a group write counts its descendants (D14)")
+    (is (= 5 (:writes (st/counters w))) "a group write counts its descendants")
     (st/commit! w))
   (let [w (fresh)]
     (st/begin! w :run)
@@ -125,7 +125,7 @@
       (in! w #(do (st/overlay-create w :t {:type :text :opacity 0.8})
                   (st/animation-create w :t :fi {:type :fade :from 0 :to 1 :easing :ease-in})))
       (is (= ["0.00" "0.20" "0.80"] (map #(.toFixed (:opacity (st/effective @w :t %)) 2) [0 0.5 1])))))
-  (testing "no :start or :duration (D19)"
+  (testing "no :start or :duration"
     (let [w (fresh)]
       (in! w #(st/overlay-create w :t {:type :text}))
       (st/begin! w :run)

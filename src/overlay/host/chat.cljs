@@ -1,8 +1,8 @@
 (ns overlay.host.chat
   "The editing assistant (Claude). It edits by writing DSL scripts (tools
   run_macro and install_gui_tool) that run in the worker under the normal
-  transaction and approval rules (AI-04); results and errors go back to it
-  (AI-03). It also listens to GUI operations: commits, selection, undo/redo,
+  transaction and approval rules; results and errors go back to it.
+  It also listens to GUI operations: commits, selection, undo/redo,
   approvals and script errors become events, a digest of which goes into each
   request, and a few patterns trigger a short, throttled suggestion.
 
@@ -195,7 +195,7 @@
                                                    (when (and values (not= kind :font)) (str " " (str/join "|" (map name values)))))))))))))
 
 (defn system-prompt []
-  (str "You are the editing assistant inside Overlay DSL, a web app for adding overlays (text, images, rectangles, shapes, lines, groups) to a video. The user works in the GUI (preview canvas, layers list, GUI tool windows) and talks to you in a chat panel.
+  (str "You are the editing assistant inside overlay-web, a casual web video editor for adding overlays (text, images, rectangles, shapes, lines, groups) to a video. The user works in the GUI (preview canvas, layers list, GUI tool windows) and talks to you in a chat panel.
 
 How you work:
 - When the user asks for a change, make it with run_macro: a script in the overlay DSL, which is Clojure interpreted by SCI. It runs in a sandbox as one undoable transaction. Don't just describe the script.

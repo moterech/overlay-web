@@ -116,7 +116,7 @@
                (eng/activate! "bad_gui" (eng/add-version! "bad_gui" "(overlay/create :x {:type :text})" :human))
                (until #(some (fn [l] (str/includes? (:msg l) "read-only")) (:log @eng/app)) 5000)))
       (.then (fn [ok]
-               (check "a GUI tool's top-level code is read-only (STM-09)"
+               (check "a GUI tool's top-level code is read-only"
                       (and ok (not (st/overlay-exists eng/world :x))))
                (let [before (:doc @eng/world)
                      p (run-code "runaway" "(loop [] (recur))")]

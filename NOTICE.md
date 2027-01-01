@@ -1,4 +1,4 @@
-# Notices for Overlay DSL for the web
+# Notices for overlay-web
 
 Copyright (c) 2026 moterech
 

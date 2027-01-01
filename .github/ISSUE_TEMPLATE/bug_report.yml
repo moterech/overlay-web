@@ -1,0 +1,35 @@
+name: Bug report
+description: Something doesn't work as described in the user guide.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser and OS
+      placeholder: e.g. Chrome 143 on macOS 26
+    validations:
+      required: true
+  - type: input
+    id: video
+    attributes:
+      label: Video
+      description: Container, codec, size and frame rate if you know them. Please don't attach private videos.
+      placeholder: e.g. MP4, H.264, 1920x1080, 30 fps, 2 min
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Lines from the log bar at the bottom of the editor, if any.
+      render: text
+  - type: dropdown
+    id: assistant
+    attributes:
+      label: Was the assistant involved?
+      options: ["No", "Yes"]

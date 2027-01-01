@@ -1,0 +1,20 @@
+name: Idea or feature request
+description: Suggest something that would make one-take video editing easier.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [roadmap](https://github.com/moterech/overlay-web/blob/main/ROADMAP.md) first.
+        The editor deliberately has no timeline: cuts, trimming and time ranges are out of scope.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to make?
+      description: Describe the video and the result you want, not only the feature.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?

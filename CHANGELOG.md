@@ -1,19 +1,30 @@
 # Changelog
 
-## 0.1.0 — unreleased
+All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/); before 1.0, minor versions may include breaking changes, such as to the project file format or the scripting API.
 
-First version: a browser port of the Tcl/Tk prototype `overlay-dsl`.
+## Unreleased
 
-- Editing state, transactions, approval thresholds, linear undo/redo, and
-  paged text with Japanese typesetting, ported from the prototype along with
-  their tests.
-- A Clojure DSL run by SCI in a sandboxed Web Worker, with recorded calls
-  replayed by the host. Macros and GUI tools (windows, bound controls, buttons,
-  events, timers), with versions and history.
+- Documentation for a standalone project: a user guide, an architecture
+  overview and a roadmap toward a hosted version. The README is rewritten
+  for people making videos.
+- Removed references to the original specification's requirement IDs from
+  code comments, test names, and messages shown to users and the assistant.
+
+## 0.1.0 — not tagged yet
+
+First version, published on GitHub on 2026-12-31.
+
+- Editing state with transactions, approval thresholds and linear undo/redo.
+  Paged text with Japanese typesetting.
+- A Clojure DSL run by SCI in a sandboxed Web Worker. The host replays the
+  calls each script records. Macros and GUI tools (windows, bound controls,
+  buttons, events, timers), with versions and history.
 - Video import, preview playback and an MP4 export with the overlays burnt in
   (mediabunny and WebCodecs), all through one canvas renderer.
-- The Claude assistant: it edits through scripts, sees GUI activity and
-  rendered previews, makes throttled suggestions, and leaves a tuning panel
-  after each edit that isn't exact.
+- The Claude assistant:
+  - it edits through scripts;
+  - it sees GUI activity and rendered previews;
+  - it makes throttled suggestions;
+  - it leaves a tuning panel after each edit that isn't exact.
 - A local server holding the API key, with a token and origin checks.
 - Unit tests, an in-page selftest and an end-to-end run in headless Chrome.

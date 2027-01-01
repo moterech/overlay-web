@@ -1,6 +1,6 @@
 (ns overlay.host.engine
-  "The host: the editing state, script versions, transactions and approval
-  (AI-04), the script worker with its watchdog, and change propagation."
+  "The host: the editing state, script versions, transactions and approval,
+  the script worker with its watchdog, and change propagation."
   (:require [clojure.string :as str]
             [reagent.core :as r]
             [goog.crypt :as crypt]
@@ -32,7 +32,7 @@
            :video nil             ; {:name :info}
            :settings default-settings}))
 
-(def defaults {:creations 3 :deletions 0 :writes 20})        ; D14 system defaults
+(def defaults {:creations 3 :deletions 0 :writes 20})        ; default approval thresholds
 (def host-policy {:creations 10 :deletions 0 :writes 100})   ; mandatory caps
 
 (defonce hooks (atom {:commit [] :select [] :undo [] :approval [] :script-error [] :changed []}))
@@ -46,7 +46,7 @@
   (case level :error (js/console.error msg) :warning (js/console.warn msg) nil))
 
 ;; ---------------------------------------------------------------------------
-;; Scripts and versions (D12, D15)
+;; Scripts and versions
 
 (defn sha256 [s]
   (let [h (goog.crypt.Sha256.)]
@@ -207,7 +207,7 @@
   (finish-commit! (st/commit! world)))
 
 (defn host-edit!
-  "An edit made directly in the host UI: no approval (AI-04)."
+  "An edit made directly in the host UI: no approval."
   [label f]
   (if (st/in-txn? world)
     (do (log! :warning "busy: a transaction is open") false)
@@ -239,7 +239,7 @@
   (st/overlay-select world (vec ids))
   (changed!))
 
-;; --- bound controls in GUI tools (GUI-10..12) ---------------------------------
+;; --- bound controls in GUI tools ------------------------------------------
 
 (defn gesture-begin! [sid]
   (when-not (st/in-txn? world)
@@ -378,7 +378,7 @@
     (when alive
       (swap! sb assoc :alive false :worker nil :pending [])
       (log! :warning (str "script sandbox terminated: " reason))
-      ;; No committed state is lost: the host owns it (SBX-02).
+      ;; No committed state is lost: the host owns it.
       (when (:approval @app) (swap! app assoc :approval nil))
       (when (st/in-txn? world)
         (let [c (st/counters world) kind (st/txn-get world :kind)]

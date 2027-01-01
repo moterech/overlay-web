@@ -2,7 +2,25 @@
   "name": "overlay-web",
   "version": "0.1.0",
   "private": true,
-  "description": "Overlay DSL in the browser: video overlays edited by hand, by GUI tools and by Claude.",
+  "description": "A free, casual video editor for one-take videos: titles, captions, logos and shapes, edited by hand, with tool panels, or by asking Claude. Runs in the browser.",
+  "keywords": [
+    "video-editor",
+    "overlay",
+    "captions",
+    "subtitles",
+    "webcodecs",
+    "clojurescript",
+    "sci",
+    "claude"
+  ],
+  "homepage": "https://github.com/moterech/overlay-web#readme",
+  "bugs": {
+    "url": "https://github.com/moterech/overlay-web/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moterech/overlay-web.git"
+  },
   "license": "EPL-2.0",
   "author": "moterech",
   "engines": {

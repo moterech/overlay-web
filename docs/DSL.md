@@ -1,5 +1,7 @@
 # The overlay DSL
 
+This is the reference for the small scripting language behind the assistant, the tool panels and the macros. You don't need it for everyday editing; the [user guide](GUIDE.md) covers that.
+
 Scripts are Clojure, interpreted by [SCI](https://github.com/babashka/sci) in a sandboxed Web Worker. There are two kinds:
 
 - **Macros** run once, as one undoable transaction. If a macro fails, everything it changed is rolled back.

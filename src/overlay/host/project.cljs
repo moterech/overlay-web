@@ -1,5 +1,5 @@
 (ns overlay.host.project
-  "Projects: one file with the complete editing state (D18) -- document,
+  "Projects: one file with the complete editing state -- document,
   undo/redo, script versions, history, imported images and the video's
   metadata. Browsers cannot keep file paths, so the video itself is not in
   the file: after opening a project, the user picks the video again."
@@ -54,7 +54,7 @@
 
 (defn load-data! [d]
   (when-not (and (map? d) (= format-id (:format d)))
-    (throw (ex-info "not an Overlay DSL project file" {})))
+    (throw (ex-info "not an overlay-web project file" {})))
   (let [proj (merge {:scripts {} :history [] :images {} :video nil :settings eng/default-settings} (:project d))
         state (:state d)]
     (reset! render/images {})

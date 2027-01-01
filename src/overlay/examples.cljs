@@ -4,7 +4,7 @@
 (def captions
   ";; kind: macro
 ;; Routine editing task: a stack of captions built with a loop.
-;; There is no timeline (D19): every overlay is shown for the whole video, and
+;; There is no timeline: every overlay is shown for the whole video, and
 ;; every animation runs from the first frame to the last. Keyframe :keys use
 ;; progress 0..1 to shape the timing within that span.
 ;; Host count: 3 creations + 6 writes -> ordinary editing, no approval.
@@ -23,7 +23,7 @@
 
 (def narration
   ";; kind: macro
-;; A long text shown page by page over the whole video (D20).
+;; A long text shown page by page over the whole video.
 ;; The host typesets the text into the box: line length = size.w / fontsize em,
 ;; at most :maxlines lines per page, kinsoku rules. Pages are shown in turn,
 ;; each for a time proportional to its characters (at least :mindur seconds).
@@ -45,7 +45,7 @@
 (def title-tool
   ";; kind: gui
 ;; A task-specific editor for text overlays. It follows the selection.
-;; Top-level code only builds the GUI; it cannot change state (STM-09).
+;; Top-level code only builds the GUI; it cannot change state.
 ;; Edits happen in callbacks, each one transaction and one undo step.
 
 (editor/create :title_tool {:title \"Title Tool\"})
@@ -89,7 +89,7 @@
   ";; kind: macro
 ;; A small demo composition: a title, a lower third (a group with two
 ;; children) and a logo. It creates 5 elements, so the host classifies the run
-;; as bulk editing and asks for approval before committing (AI-04, D14).
+;; as bulk editing and asks for approval before committing.
 
 (overlay/create :title {:type :text :text \"Hello World\" :position [960 420] :anchor :center
                         :fontsize 96 :color \"white\" :shadow.color \"#00000080\"})

@@ -1,6 +1,6 @@
 # Security
 
-Overlay DSL runs scripts written by people and by an AI model. These
+overlay-web runs scripts written by people and by an AI model. These
 protections are part of the design.
 
 ## Model
@@ -42,12 +42,16 @@ Don't use it for anything but development.
 
 ## Known limits
 
+- Today the editor is meant to run on your own machine: the server is for
+  one user and must not be exposed on a network. A hosted version will need
+  a different server design; see the [roadmap](ROADMAP.md#toward-a-hosted-version).
 - Browsers don't expose a worker's memory use, so a script can use a lot of
   memory until the tab or the watchdog stops it.
-- The server is meant for one user on their own machine. Don't expose it on a
-  network.
 
 ## Reporting a vulnerability
+
+Supported versions: the latest commit on `main`. There are no maintained
+release branches yet.
 
 Please report security problems privately, using the repository's private
 vulnerability reporting ("Report a vulnerability" under the Security tab),

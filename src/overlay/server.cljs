@@ -131,6 +131,6 @@
   (let [port (or (some->> (drop-while #(not= % "--port") args) second js/parseInt) 8787)
         server (http/createServer (handler port))]
     (.listen server port "127.0.0.1"
-             #(println (str "Overlay DSL: http://127.0.0.1:" port "/" (when dev? " (dev: relaxed CSP)")
+             #(println (str "overlay-web: http://127.0.0.1:" port "/" (when dev? " (dev: relaxed CSP)")
                             (when (str/blank? (.. js/process -env -ANTHROPIC_API_KEY))
                               "  (no ANTHROPIC_API_KEY: the assistant is off)"))))))

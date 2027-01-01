@@ -1,5 +1,5 @@
 (ns overlay.api
-  "The script-facing command surface (ARC-03), shared by the worker (which
+  "The script-facing command surface, shared by the worker (which
   executes scripts) and the host (which replays the recorded calls).
 
   Modes:
@@ -63,7 +63,7 @@
   (array-map
    :syntax "scripts are Clojure (SCI): ids, names, types and enum values are keywords (:title, :text, :center, :ease-out); colours are strings (\"#ffd33d\", \"#000000c0\", \"white\"); options are maps"
    :time "there is no timeline: every overlay exists for the whole video, and every animation runs from its first frame to its last (no :start/:duration); keyframe :keys are [[progress value] ...] with progress 0..1, first key at 0 and last at 1; at most one animation per property path per overlay; preview frames are integers, the frame rate is rational (preview/info)"
-   :paged-text "text overlays with :paging true are typeset into pages shown in turn over the whole video (D20): line length size.w/fontsize em (full-width 1, half-width 0.5), :maxlines per page, :kinsoku :strong|:weak|:none, newline = line break, blank line = page break; pages get time in proportion to their characters with at least :mindur seconds; :maxcps warns about reading speed; (overlay/pages :id) lists the pages"
+   :paged-text "text overlays with :paging true are typeset into pages shown in turn over the whole video: line length size.w/fontsize em (full-width 1, half-width 0.5), :maxlines per page, :kinsoku :strong|:weak|:none, newline = line break, blank line = page break; pages get time in proportion to their characters with at least :mindur seconds; :maxcps warns about reading speed; (overlay/pages :id) lists the pages"
    :video "the preview shows the project's real video (one continuous shot); preview images and the MP4 export come from the same canvas renderer, so what you see is what is exported"
    :coordinates "project pixels, origin top-left, y down; composite properties take vectors: :position [x y], :size [w h], :shadow.offset [x y], :crop [left top right bottom]; leaves are :position.x, :size.w, :shadow.color, :crop.left ..."
    :rotation "degrees, clockwise on screen, about the anchor point; a :triangle shape points up at 0, so 90 points right, 180 down, -90 left; an :ellipse or :triangle fills its size box"

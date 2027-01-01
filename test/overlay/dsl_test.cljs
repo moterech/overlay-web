@@ -69,7 +69,7 @@
     (let [ed (get-in r [:ui :tune])]
       (is (= ["Tune" true :title [:slider :button]]
              [(:title ed) (:visible ed) (get-in ed [:panels :p :element]) (map :kind (get-in ed [:panels :p :controls]))])))
-    (testing "top-level code is read-only (STM-09)"
+    (testing "top-level code is read-only"
       (let [r2 (dsl/load! e "bad" "(overlay/create :x {:type :text})")]
         (is (= [:state :readonly] (get-in r2 [:error :code])))))
     (testing "a button callback records ops for the host"
