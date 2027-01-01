@@ -57,6 +57,15 @@
         (eng/fire-event! :framerate (st/fps-string @eng/world))
         (eng/log! :info (str "frame rate changed: " old " -> " (st/fps-string @eng/world) " (undoable)"))))))
 
+(defn- toggle-mode! []
+  (let [w @eng/world]
+    (if (= :frame (st/mode w))
+      (when (eng/host-edit! "Switch to Video Mode" #(st/video-mode eng/world))
+        (eng/log! :info "Video Mode: the clip's moving picture is back (undoable)"))
+      (let [f (:playhead @eng/app)]
+        (when (eng/host-edit! (str "Switch to Single-Frame Mode (frame " f ")") #(st/hold-frame eng/world f))
+          (eng/log! :info (str "Single-Frame Mode: holding frame " f " for the whole clip; the audio is unchanged (undoable)")))))))
+
 (defn toolbar []
   (let [w @eng/world
         busy (:busy @eng/app)]
@@ -72,6 +81,10 @@
      [:button {:on-click eng/redo! :disabled (empty? (:redo w)) :title "Redo (⇧⌘Z)"} "Redo"]
      [:button {:on-click #(swap! ui assoc :scripts-open true)} "Scripts"]
      [:button {:on-click change-fps! :title "Change the project frame rate"} (str (st/fps-string w) " fps")]
+     (if (= :frame (st/mode w))
+       [:button.mode-on {:on-click toggle-mode! :title "Show the clip's moving picture again"} "Switch to Video Mode"]
+       [:button {:on-click toggle-mode! :title "Hold the frame under the playhead as the picture for the whole clip. The audio and length don't change."}
+        "Switch to Single-Frame Mode"])
      [:span.sep]
      (if-let [{:keys [pct]} (:export @ui)]
        [:<> [:span.status (str "Exporting… " pct "%")] [:button {:on-click video/cancel-export!} "Cancel"]]
@@ -90,6 +103,9 @@
                     :on-change (fn [e] (video/pause!) (eng/set-playhead! (js/parseInt (.. e -target -value))) (eng/changed!))}]
      [:span.frameinfo (str "frame " playhead " / " n " · " (.toFixed (* 100 (st/progress w playhead)) 1) "% · "
                            (st/fps-string w) " fps")]
+     (when (= :frame (st/mode w))
+       [:span.mode-badge {:title "Single-Frame Mode: this frame is the picture for the whole clip"}
+        (str "holding frame " (st/held-frame w))])
      [:button {:on-click preview/capture-begin! :title "Drag a region of the preview (or click for the whole frame) to show it to the assistant"}
       "Capture…"]]))
 

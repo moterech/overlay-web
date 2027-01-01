@@ -48,7 +48,7 @@
   (eng/on! :changed preview/redraw!)
   (eng/on! :effect on-effect)
   (reset! render/on-image-load preview/redraw!)
-  (swap! chat/deps assoc :snapshot preview/preview-images)
+  (swap! chat/deps assoc :snapshot preview/preview-images :sheet preview/contact-sheet)
   (chat/init!)
   (eng/init!)
   (chat/check-key!)

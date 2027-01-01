@@ -44,6 +44,7 @@ This keeps editing simple enough to do by conversation, with nothing to line up 
 - **Tool panels and scripts.** Reusable panels (sliders, buttons, colour pickers) and one-shot macros, written in a small Clojure-based scripting language.
   - They run in a sandbox.
   - Big changes, such as many new overlays or any deletion, ask for your approval first.
+- **Single-Frame Mode** (experimental, still under discussion). Hold one frame of the clip as the picture for the whole video while the original audio plays, for example to annotate one clean frame of a narrated recording. The assistant can find the frame from your description and lets you pick among candidates.
 - **Export.** MP4 (H.264) with the overlays burnt in and the original audio kept. The export is exactly what the preview shows.
 - **Projects.** Saved as one plain-text `.edn` file that you can open again later, or read and diff.
 

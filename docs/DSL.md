@@ -115,6 +115,17 @@ All types take `:easing`: `:linear`, `:ease-in`, `:ease-out` or `:ease-in-out`.
 - `(preview/render)` exports an MP4. It always asks the user first.
 - `(resource/list)`, `(resource/list {:type :image})`, `(resource/info id)`. Images you import become resources named `:img_<file name>`.
 
+### Modes
+
+A project is in **Video Mode** (the clip's moving picture) or **Single-Frame Mode** (one frame of the clip held as the picture for the whole clip). The clip's audio and length are the same in both modes, and overlays, animations and paged text behave identically.
+
+- `(project/mode)` returns `:video` or `:frame`.
+- `(project/held-frame)` returns the held frame, or `nil`. It is kept after switching back to Video Mode.
+- `(project/hold-frame n)` switches to Single-Frame Mode holding frame `n`, or changes the held frame.
+- `(project/video-mode)` switches back to Video Mode.
+
+A transaction that switches modes, in either direction, **always asks the user's approval**, whatever the thresholds. Changing the held frame within Single-Frame Mode doesn't.
+
 ### Output
 
 `println`, `print` and `prn` write to the app's log. A macro's return value is reported to the assistant.
@@ -156,5 +167,7 @@ The host counts each transaction's creations, deletions and property writes. A w
 | Creations | 3 | 10 |
 | Deletions | 0 | 0 |
 | Writes | 20 | 100 |
+
+A script transaction that switches between Video Mode and Single-Frame Mode always needs approval, whatever the counters.
 
 Edits made directly in the host UI never need approval.

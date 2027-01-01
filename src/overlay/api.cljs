@@ -41,6 +41,10 @@
    :property/list [st/property-list :read "(property/list :id)"]
    :resource/list [st/resource-list :read "(resource/list) or (resource/list {:type :image})"]
    :resource/info [st/resource-info :read "(resource/info :id)"]
+   :project/mode       [st/project-mode :read "(project/mode) -> :video or :frame"]
+   :project/held-frame [st/project-held-frame :read "(project/held-frame) -> the frame held in Single-Frame Mode (kept after switching back), or nil"]
+   :project/hold-frame [st/hold-frame :mut "(project/hold-frame n) ; Single-Frame Mode holding frame n, or change the held frame; switching modes always asks the user"]
+   :project/video-mode [st/video-mode :mut "(project/video-mode) ; back to Video Mode; switching modes always asks the user"]
    :preview/info     [nil :host "(preview/info) -> {:width :height :fps :frames :playhead :seconds :video}"]
    :preview/playhead [nil :host "(preview/playhead)"]
    :preview/seek     [nil :effect "(preview/seek frame)"]
@@ -65,6 +69,7 @@
    :time "there is no timeline: every overlay exists for the whole video, and every animation runs from its first frame to its last (no :start/:duration); keyframe :keys are [[progress value] ...] with progress 0..1, first key at 0 and last at 1; at most one animation per property path per overlay; preview frames are integers, the frame rate is rational (preview/info)"
    :paged-text "text overlays with :paging true are typeset into pages shown in turn over the whole video: line length size.w/fontsize em (full-width 1, half-width 0.5), :maxlines per page, :kinsoku :strong|:weak|:none, newline = line break, blank line = page break; pages get time in proportion to their characters with at least :mindur seconds; :maxcps warns about reading speed; (overlay/pages :id) lists the pages"
    :video "the preview shows the project's real video (one continuous shot); preview images and the MP4 export come from the same canvas renderer, so what you see is what is exported"
+   :modes "Video Mode shows the clip's moving picture; Single-Frame Mode holds one frame of the clip as the picture for the whole clip while the clip's audio plays unchanged and keeps its length, so overlays, animations and paged text behave exactly as in Video Mode; a transaction that changes the mode (either direction) always needs the user's approval, changing the held frame within Single-Frame Mode does not"
    :coordinates "project pixels, origin top-left, y down; composite properties take vectors: :position [x y], :size [w h], :shadow.offset [x y], :crop [left top right bottom]; leaves are :position.x, :size.w, :shadow.color, :crop.left ..."
    :rotation "degrees, clockwise on screen, about the anchor point; a :triangle shape points up at 0, so 90 points right, 180 down, -90 left; an :ellipse or :triangle fills its size box"
    :ids "global keywords matching [A-Za-z_][A-Za-z0-9_-]*"

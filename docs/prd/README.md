@@ -4,7 +4,7 @@ Larger features are designed here before and while they are built. The [roadmap]
 
 | PRD | Status |
 |---|---|
-| [Single-Frame Mode](single-frame-mode.md) | Under discussion (prototype being tried, not in the repository) |
+| [Single-Frame Mode](single-frame-mode.md) | Under discussion (prototype available) |
 | [Effect presets](effect-presets.md) | Planned |
 | [Reframe the video](reframe.md) | Under discussion, parked |
 

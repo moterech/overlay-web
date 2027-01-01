@@ -207,7 +207,7 @@
                         (and (= "claude-opus-5-5" (get body "model")) (= "medium" (get-in body ["output_config" "effort"]))
                              (= "default" (get body "fallbacks"))
                              (= "ephemeral" (get-in body ["system" 0 "cache_control" "type"]))
-                             (= ["run_macro" "install_gui_tool" "view_preview" "get_state"] (map #(get % "name") (get body "tools")))
+                             (= ["run_macro" "install_gui_tool" "view_preview" "view_frames" "propose_frames" "get_state"] (map #(get % "name") (get body "tools")))
                              (= ["name" "label" "code" "exact"] (get-in body ["tools" 0 "input_schema" "required"])))))))))
 
 (defn- video-checks []
@@ -235,6 +235,92 @@
                      (check "export: WebCodecs writes an MP4 with the overlays burnt in"
                             (and buf (> (.-byteLength buf) 2000) (= "ftyp" tag)) (str (some-> buf .-byteLength) " bytes " tag)))))))))
 
+(defn- pixels
+  "Promise of a small fingerprint of what lies under the overlays at frame f."
+  [f]
+  (video/with-background @eng/world f
+    (fn [src]
+      (when src
+        (let [c (js/document.createElement "canvas")]
+          (set! (.-width c) 32) (set! (.-height c) 18)
+          (let [g (.getContext c "2d")]
+            (.drawImage g src 0 0 32 18)
+            (.join (js/Array.from (.-data (.getImageData g 0 0 32 18))) ",")))))))
+
+(defn- frame-mode-checks []
+  (swap! eng/app assoc :auto-approve :reject)
+  (-> (run-code "sfm_try" "(project/hold-frame 10)")
+      (.then (fn [[r]]
+               (swap! eng/app assoc :auto-approve :approve)
+               (check "single frame: a script's mode switch asks first; rejecting it changes nothing"
+                      (and (= r :rejected) (= :video (st/mode @eng/world))) (pr-str r))
+               (run-code "sfm_hold" "(project/hold-frame 10)")))
+      (.then (fn [[r]]
+               (check "single frame: approving the switch holds the frame"
+                      (and (= r :approved) (= [:frame 10] [(st/mode @eng/world) (st/held-frame @eng/world)])) (pr-str r))
+               (run-code "sfm_move" "(project/hold-frame 20)")))
+      (.then (fn [[r]]
+               (check "single frame: changing the held frame within the mode doesn't ask"
+                      (and (= r :committed) (= 20 (st/held-frame @eng/world))) (pr-str r))
+               (until #(video/background @eng/world) 5000)))
+      (.then (fn [ok]
+               (check "single frame: the preview draws the held frame" ok)
+               (js/Promise.all #js [(pixels 0) (pixels 60)])))
+      (.then (fn [[a b]]
+               (check "single frame: the picture is the same at every position in the clip" (and a (= a b)))
+               (eng/host-edit! "Switch to Video Mode" #(st/video-mode eng/world))
+               (js/Promise.all #js [(pixels 0) (pixels 60)])))
+      (.then (fn [[a b]]
+               (check "video mode: the picture moves again, and the held frame is remembered"
+                      (and a b (not= a b) (= [:video 20] [(st/mode @eng/world) (st/held-frame @eng/world)])))
+               (preview/contact-sheet 0 71 8)))
+      (.then (fn [[b64 info]]
+               (check "contact sheet: one image of numbered thumbnails of the video's own frames"
+                      (and (> (count b64) 1000) (str/includes? info "8 thumbnails") (str/includes? info "frames 0, 10,")) info)
+               (chat-turn "hold on the frame where the clock is at its second position"
+                          [(tool-reply "tf1" "view_frames" {:from 0 :to 71 :count 6})
+                           (tool-reply "tf2" "propose_frames" {:candidates [{:frame 30 :reason "clear and still"}
+                                                                            {:frame 45 :reason "slightly later"}]})
+                           (text-reply "I held frame 30; pick another in the panel if you prefer.")])))
+      (.then (fn [b]
+               (let [[r1] (last-results (nth b 1))
+                     [r2] (last-results (nth b 2))
+                     t2 (get-in r2 ["content" 0 "text"])]
+                 (check "chat: view_frames returns a contact sheet image"
+                        (and (= "image" (get-in r1 ["content" 1 "type"]))
+                             (str/includes? (get-in r1 ["content" 0 "text"]) "6 thumbnails")) (pr-str (get-in r1 ["content" 0])))
+                 (check "chat: propose_frames switches to the best candidate after approval and opens a picker"
+                        (and (= [:frame 30] [(st/mode @eng/world) (st/held-frame @eng/world)])
+                             (str/includes? t2 "approved the mode switch") (str/includes? t2 "holding frame 30")
+                             (str/includes? t2 "pick_frame")) t2))
+               (until #(get-in @eng/app [:editors "pick_frame" :pick_frame :visible]) 5000)))
+      (.then (fn [ok]
+               (check "chat: the frame picker opens with a button per candidate"
+                      (and ok (= 2 (count (get-in @eng/app [:editors "pick_frame" :pick_frame :panels :candidates :controls])))))
+               (chat-turn "hold at 0.5 s"
+                          [(tool-reply "tf3" "run_macro" {:name "hold_half" :label "hold 0.5 s" :exact true :code "(project/hold-frame 12)"})
+                           (text-reply "Holding frame 12 (0.5 s).")])))
+      (.then (fn [b]
+               (let [t (get-in (first (last-results (second b))) ["content" 0 "text"])]
+                 (check "chat: a frame given in seconds is certain: held directly, no new picker"
+                        (and (= 12 (st/held-frame @eng/world)) (str/includes? t "the held frame is now 12")
+                             (not (str/includes? t "frame picker"))) t))
+               (chat-turn "hold where the clock looks best"
+                          [(tool-reply "tf4" "run_macro" {:name "hold_guess" :label "guess" :exact false :code "(project/hold-frame 14)"})
+                           (text-reply "Held frame 14.")])))
+      (.then (fn [_]
+               (until #(str/includes? (str (:text (eng/version "pick_frame" (last (eng/versions "pick_frame"))))) "(project/hold-frame 14)") 5000)))
+      (.then (fn [ok]
+               (check "chat: a held frame chosen without exact gets the frame picker, not the generic panel"
+                      (and ok (not (eng/script-exists? "tune_hold_guess"))))
+               (ui/export! {:max-frames 24})))
+      (.then (fn [buf]
+               (-> (video/probe (js/File. #js [buf] "single-frame.mp4" #js {:type "video/mp4"}))
+                   (.then (fn [info]
+                            (check "export: Single-Frame Mode writes an MP4 that keeps the clip's audio"
+                                   (and (:audio info) (= 640 (:width info))) (pr-str info)))))))
+      (.then (fn [_] (eng/host-edit! "Switch to Video Mode" #(st/video-mode eng/world))))))
+
 (defn- project-checks []
   (let [before-doc (:doc @eng/world)
         before-undo (count (:undo @eng/world))
@@ -255,6 +341,7 @@
           (-> (core-checks)
               (.then chat-checks)
               (.then video-checks)
+              (.then frame-mode-checks)
               (.then project-checks)
               (.catch (fn [e] (check "selftest crashed" false (str (ex-message e) " " (.-stack e)))))
               (.finally (fn []

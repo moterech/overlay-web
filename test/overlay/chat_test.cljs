@@ -44,3 +44,32 @@
     (chat/want-tuning "m2" [:b :c])
     (is (str/includes? m "Not marked exact"))
     (is (= [[:a :b :c] "m1"] [(:turn-tune @chat/c) (:turn-tune-name @chat/c)]))))
+
+(deftest frame-picker-loads-and-its-buttons-hold-frames
+  (reset! eng/world (assoc-in (st/new-world) [:resources :video_001 :frames] 300))
+  (world-with #(st/hold-frame eng/world 120))
+  (let [code (chat/picker-code [[120 "dialog fully open, cursor away"] [95 "before the pop-up"]])
+        posts (atom [])
+        e (dsl/new-env #(swap! posts conj %))
+        _ (dsl/sync! e (assoc @eng/world :preview {:frames 300} :playhead 0))
+        r (dsl/load! e "pick_frame" code)
+        panels (get-in r [:ui :pick_frame :panels])
+        cmd (fn [pn label] (:cmd (some #(when (str/starts-with? (:label %) label) %) (get-in panels [pn :controls]))))
+        ops-of (fn [pn label]
+                 (reset! posts [])
+                 (dsl/invoke-cmd! e (cmd pn label) [])
+                 (some :ops @posts))]
+    (is (= :ok (:status r)) (pr-str (:error r)))
+    (is (= [:candidates :nudge :mode] (keys panels)))
+    (is (str/includes? (:label (first (get-in panels [:candidates :controls]))) "frame 120 (4.0 s): dialog fully open"))
+    (is (= [[:project/hold-frame [95]]] (ops-of :candidates "2.")))
+    (is (= [[:project/hold-frame [110]]] (ops-of :nudge "−10")))
+    (is (= [[:project/hold-frame [121]]] (ops-of :nudge "+1 ")))
+    (is (= [[:project/video-mode []]] (ops-of :mode "Back")))))
+
+(deftest frame-change-descriptions
+  (reset! eng/world (st/new-world))
+  (is (= "switched to Single-Frame Mode holding frame 60 (2.0 s)" (chat/frame-change {} {:mode :frame :held-frame 60})))
+  (is (= "switched back to Video Mode" (chat/frame-change {:mode :frame :held-frame 60} {:mode :video :held-frame 60})))
+  (is (= "the held frame is now 61 (2.0 s)" (chat/frame-change {:mode :frame :held-frame 60} {:mode :frame :held-frame 61})))
+  (is (nil? (chat/frame-change {} {}))))

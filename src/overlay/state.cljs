@@ -477,7 +477,50 @@
   (let [[n2 d2] (parse-rate rate)
         [n1 d1] (get-in @w [:doc :fps])]
     (swap! w assoc-in [:doc :fps] [n2 d2])
+    ;; The held frame is a frame position too: keep it on the same picture.
+    (when-let [h (get-in @w [:doc :held-frame])]
+      (swap! w assoc-in [:doc :held-frame]
+             (min (dec (frames @w)) (js/Math.round (/ (* h n2 d1) (* d2 n1))))))
     [(* n2 d1) (* d2 n1)]))
+
+;; ---------------------------------------------------------------------------
+;; Modes: Video Mode (the clip's moving picture) and Single-Frame Mode (one
+;; frame of the clip held as the picture for the whole clip). The clip keeps
+;; its length and audio in both modes, and overlays and animations behave the
+;; same; only the picture under the overlays differs.
+
+(defn mode [world] (get-in world [:doc :mode] :video))
+(defn held-frame [world] (get-in world [:doc :held-frame]))
+
+(defn project-mode [w] (mode @w))
+(defn project-held-frame [w] (held-frame @w))
+
+(defn mode-switch?
+  "True when the mode differs between two docs: such a change always needs
+  the user's approval when a script or the assistant makes it."
+  [old-doc new-doc]
+  (not= (get old-doc :mode :video) (get new-doc :mode :video)))
+
+(defn hold-frame
+  "Switch to Single-Frame Mode holding frame n, or change the held frame."
+  [w n]
+  (writable! w)
+  (let [last-frame (dec (frames @w))]
+    (when-not (and (integer? n) (<= 0 n last-frame))
+      (fail [:project :frame n] (str "the held frame must be an integer from 0 to " last-frame ", got " (pr-str n))))
+    (when-not (and (= :frame (mode @w)) (= n (held-frame @w)))
+      (swap! w update :doc assoc :mode :frame :held-frame n)
+      (count! w :writes 1))
+    n))
+
+(defn video-mode
+  "Switch back to Video Mode. The held frame is kept for the next switch."
+  [w]
+  (writable! w)
+  (when (= :frame (mode @w))
+    (swap! w assoc-in [:doc :mode] :video)
+    (count! w :writes 1))
+  :video)
 
 ;; ---------------------------------------------------------------------------
 ;; Animation API

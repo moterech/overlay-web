@@ -170,8 +170,9 @@
   [done & {:keys [hash]}]
   (let [{:keys [kind script before]} (:txn @world)
         c (st/counters world)
-        th (thresholds)]
-    (if (or (= kind :host) (not (bulk? c th)))
+        th (thresholds)
+        switch? (st/mode-switch? (first before) (:doc @world))]
+    (if (or (= kind :host) (and (not (bulk? c th)) (not switch?)))
       (let [info (st/commit! world)
             res (if info :committed :none)]
         (swap! sb assoc :implicit false)
@@ -181,21 +182,28 @@
       (let [[_ _ changed] (st/changes (first before) (:doc @world))
             [created] (st/changes (first before) (:doc @world))
             touched (distinct (concat created (map first changed)))
+            to-mode (st/mode @world)
+            title (if switch? (if (= to-mode :frame) "Switch to Single-Frame Mode" "Switch to Video Mode") "Bulk edit")
             text (str/join "\n" (cond-> [(str "Source: " (if (= kind :run) "macro run" "GUI callback") " of script " (or script "(unknown)"))
                                          (str "Version: " (some-> hash (subs 0 12)) "   origin: " (origin-of script hash))
                                          (str "Change set: " (fmt-counters c))
                                          (str "Thresholds: up to " (:creations th) " creation(s), " (:deletions th) " deletion(s), " (:writes th) " write(s)")
                                          ""
                                          "The preview shows the result. Nothing is committed until you approve."]
+                                  switch? (into ["" (if (= to-mode :frame)
+                                                      (str "The picture becomes frame " (st/held-frame @world)
+                                                           ", held for the whole clip. The clip's audio and length don't change.")
+                                                      "The clip's moving picture comes back. The held frame is remembered.")
+                                                    "A mode switch by a script or the assistant always asks."])
                                   (seq touched) (conj (str "Elements changed: " (str/join ", " (map name touched))))))]
         (changed!)
-        (ask-approval! "Bulk edit" text
+        (ask-approval! title text
                        (fn [decision]
                          (let [res (if (= decision :approve) :approved :rejected)
                                info (if (= decision :approve) (st/commit! world) (do (st/rollback! world) nil))]
                            (swap! sb assoc :implicit false)
-                           (log! :audit (str "bulk edit by " (or script "script") " (" (name kind) "): " (name res) " -- " (fmt-counters c)))
-                           (emit! :approval "bulk edit" script decision)
+                           (log! :audit (str (str/lower-case title) " by " (or script "script") " (" (name kind) "): " (name res) " -- " (fmt-counters c)))
+                           (emit! :approval (str/lower-case title) script decision)
                            (record! script hash (if (= kind :run) :run :callback) res c decision)
                            (finish-commit! info)
                            (done res)

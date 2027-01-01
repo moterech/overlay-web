@@ -24,12 +24,13 @@
 
 (defonce c (atom {:history [] :turn-start 0 :mode :user :rounds 0 :final false :gen 0
                   :events [] :seq 0 :sent-seq 0 :bot-scripts #{}
-                  :turn-tune [] :turn-tune-name nil :turn-gui false :turn-attachments []
+                  :turn-tune [] :turn-tune-name nil :turn-gui false :turn-frames nil :turn-attachments []
                   :last-nudge 0 :nudge-timer nil :pending-reason [] :repeats [] :seen-types #{}
                   :abort nil :last-body nil}))
 
 (defonce deps (atom {:transport nil     ; (fn [body-str cb]) cb: [status http text]
-                     :snapshot nil}))   ; (fn [frame ids]) -> promise of [[base64 info] ...]
+                     :snapshot nil     ; (fn [frame ids]) -> promise of [[base64 info] ...]
+                     :sheet nil}))        ; (fn [from to n]) -> promise of [base64 info]
 
 (defn show! [kind data] (swap! ui update :items conj {:kind kind :data data :t (js/Date.now)}))
 
@@ -142,6 +143,13 @@
 ;; ---------------------------------------------------------------------------
 ;; Context and system prompt
 
+(defn mode-line [w]
+  (if (= :frame (st/mode w))
+    (let [h (st/held-frame w)]
+      (str "Mode: Single-Frame Mode, holding frame " h " (" (.toFixed (/ h (st/fps-value w)) 1)
+           " s) as the picture for the whole clip; the clip's audio and length are unchanged"))
+    (str "Mode: Video Mode" (when-let [h (st/held-frame w)] (str " (the last held frame was " h ")")))))
+
 (defn default-context []
   (let [w @eng/world
         doc (:doc w)
@@ -152,6 +160,7 @@
                      (st/frames w) " frames (" (.toFixed (st/video-seconds w) 1) " s)"
                      (when-let [v (:video @eng/project)] (str " from " (:name v)))
                      ", playhead at frame " (:playhead @eng/app))
+                (mode-line w)
                 (str "Selection: " (if (seq (:selection w)) (str/join ", " (map idstr (:selection w))) "(none)"))
                 (str "Overlays (" (count ids) "), bottom to top:")]
                (for [[n id] (map-indexed vector (take 61 ids))]
@@ -205,6 +214,11 @@ How you work:
 - If a script fails, the state is rolled back and you get the error with its line number; fix the script and try again.
 - Use stable, descriptive overlay ids (keywords) and script names ([A-Za-z_][A-Za-z0-9_]*). Running a macro under an existing name stores a new version of it.
 - There is no timeline. Every overlay is present for the whole video (hide one with :visible false), and every animation runs from the video's first frame to its last: animations have no :start or :duration. A fade from 0 to 1 therefore takes the whole video. For uneven timing use a keyframe animation, whose :keys are [[progress value] ...] with progress from 0 (first frame) to 1 (last frame), starting at 0 and ending at 1. An overlay can have only one animation per property. For a long text (narration, explanations, lists), make one text overlay with :paging true: the host typesets it into pages that fit the box (line length = size.w / fontsize em, :maxlines lines per page, Japanese kinsoku rules) and shows them in turn over the whole video, timed by character count with at least :mindur seconds each. A blank line forces a new page. Don't split a long text into several overlays yourself. This tool deliberately has no frame-level timing and is meant for videos that are one continuous shot. If the user asks for something tied to a particular moment, a scene or a cut, say so briefly and suggest splitting the video into single-shot clips edited as separate projects; don't imitate cuts or time ranges with steep keyframes. Check the page list and warnings in the macro result (characters per second over :maxcps, a box too short for :maxlines lines) and fix them by changing the size, font size or text. Coordinates are project pixels, origin top-left, y down. Rotation is in degrees, clockwise, about the anchor point; a triangle points up at 0.
+- Single-Frame Mode: a project can hold one frame of its own clip as the picture for the whole clip, while the clip's audio plays unchanged and its length stays the same (the [Editor context] says which mode is on). It suits narrated recordings where one clean, annotated still explains better than the moving picture. It is not a pause or freeze-frame inserted into the clip: nothing is inserted, and overlays, animations and paged text work exactly as in Video Mode. When the user wants it, choose the frame:
+  - Certain: the user pointed at the frame themselves: seconds (convert with the frame rate and round), a frame number, \"this frame\" or \"here\" (the playhead), an attached capture (its caption gives the frame), or a frame chosen earlier in this conversation. Then use run_macro with (project/hold-frame n) and exact true, and say which frame you used.
+  - Not certain: anything you find by looking at the content, even if only one frame seems to match. Narrow the range first with paged-text page timing (page progress x (frames - 1)) and the wording of captions, scan it with view_frames, check the best few with view_preview if needed, and prefer frames where the subject is fully visible, not mid-transition, mid-scroll or motion-blurred, and not covered by the cursor or a pop-up. Then call propose_frames with up to 6 candidates, best first; the host switches to the best one and leaves the user a frame picker.
+  - Switching modes (either direction) always opens an approval dialog, even when you are certain; changing the held frame within Single-Frame Mode doesn't. (project/video-mode) switches back.
+  - Animations work the same in both modes. Annotations (arrows, boxes, circles, labels) are usually static; if one should move, use a short entrance at the start of the clip (a fade in, a short slide in with :move) or an effect that continues until the end (such as a blink), never something tied to a moment in the clip.
 - Scripts can't use JS interop (no js/..., no .method calls): use the DSL and clojure.core.
 - When a macro changes what's visible, its result includes images of the rendered preview: the whole frame and, when the changed overlays are small, a close-up of them. Before you reply, compare them with what the user asked for (position, orientation, size, overlap, legibility) and fix any mismatch with another macro. Say what you checked. Use view_preview to look at another frame or another area, for example to check an animation.
 - The user can attach images to a message: preview captures (the caption gives the frame and region in project pixels) or their own pictures, such as a reference design.
@@ -245,6 +259,20 @@ API reference:
     :strict true
     :input_schema {:type "object" :additionalProperties false :required ["frame" "focus"]
                    :properties {:frame {:type "integer"} :focus {:type "array" :items {:type "string"}}}}}
+   {:name "view_frames"
+    :description "A contact sheet of the video's own frames (without overlays, in either mode): one image of up to 24 numbered thumbnails spread evenly from frame `from` to frame `to`, each labelled with its frame number and time. Use it to find frames by their content, for example to choose the held frame for Single-Frame Mode; then check promising frames at full size with view_preview."
+    :strict true
+    :input_schema {:type "object" :additionalProperties false :required ["from" "to" "count"]
+                   :properties {:from {:type "integer"} :to {:type "integer"}
+                                :count {:type "integer" :description "number of thumbnails, 1 to 24"}}}}
+   {:name "propose_frames"
+    :description "For Single-Frame Mode when you are not certain which frame the user wants (anything found by content): switch to the best candidate (the user approves the mode switch in a dialog) and leave the user a frame picker with every candidate and nudge buttons. Candidates are best first, at most 6, each with a short reason the user will see."
+    :strict true
+    :input_schema {:type "object" :additionalProperties false :required ["candidates"]
+                   :properties {:candidates {:type "array"
+                                             :items {:type "object" :additionalProperties false :required ["frame" "reason"]
+                                                     :properties {:frame {:type "integer"}
+                                                                  :reason {:type "string" :description "a few words, e.g. \"dialog fully open, cursor away\""}}}}}}}
    {:name "get_state"
     :description "Read every property of the given overlays (all overlays when ids is empty), plus their animations and pages."
     :strict true
@@ -294,20 +322,44 @@ API reference:
         (.catch (fn [e] (cb [false (str msg "\n(preview image unavailable: " (ex-message e) ")")]))))
     (cb [false msg])))
 
+(defn frame-change
+  "A description of a mode or held-frame change between two docs, or nil."
+  [before after]
+  (let [w @eng/world
+        [m0 h0] [(get before :mode :video) (:held-frame before)]
+        [m1 h1] [(get after :mode :video) (:held-frame after)]
+        secs #(str " (" (.toFixed (/ % (st/fps-value w)) 1) " s)")]
+    (cond (and (= m0 :video) (= m1 :frame)) (str "switched to Single-Frame Mode holding frame " h1 (secs h1))
+          (and (= m0 :frame) (= m1 :video)) "switched back to Video Mode"
+          (and (= m1 :frame) (not= h0 h1)) (str "the held frame is now " h1 (secs h1)))))
+
+(defn want-frame-picker [candidates]
+  (if-not (:auto-tune @ui)
+    ""
+    (do (swap! c assoc :turn-frames candidates)
+        "\nNot marked exact: the host will leave the user a frame picker for the held frame unless you install a GUI tool yourself.")))
+
 (defn macro-done [cb sid before exact [result value]]
   (case result
     (:committed :approved :none)
-    (let [[created deleted changed] (st/changes before (:doc @eng/world))
+    (let [after (:doc @eng/world)
+          [created deleted changed] (st/changes before after)
           what (describe created deleted changed)
-          msg (str (name result) (when (= result :approved) " (the user approved the bulk edit)")
+          fc (frame-change before after)
+          what (str/join "; " (remove str/blank? [fc what]))
+          msg (str (name result) (when (= result :approved) " (the user approved it in the approval dialog)")
                    (if (= what "") ": no changes" (str ": " what))
                    (when-not (str/blank? value) (str "\nscript result: " (clip value 500))))]
       (if (= what "")
         (cb [false msg])
         (let [ids (vec (distinct (concat created (map first changed))))
-              msg (str msg (paging-summary ids false) (when-not exact (want-tuning sid ids)))]
+              picker (when (and fc (not exact) (= :frame (st/mode @eng/world)))
+                       (want-frame-picker [[(st/held-frame @eng/world) "the frame chosen in this edit"]]))
+              msg (str msg (paging-summary ids false)
+                       (when (and (not exact) (seq ids)) (want-tuning sid ids))
+                       picker)]
           (attach-preview cb msg ids))))
-    :rejected (cb [true "The user rejected this bulk edit in the approval dialog. Nothing was changed. Don't retry it unless the user asks; a smaller edit may not need approval."])
+    :rejected (cb [true "The user rejected this edit in the approval dialog. Nothing was changed. Don't retry it unless the user asks. If it was a bulk edit, a smaller edit may not need approval."])
     :error (let [{:keys [message code line]} value]
              (cb [true (str "Script error" (when line (str " at line " line)) ": " message " (code: " (pr-str code) "). The state was rolled back.")]))
     (cb [true (str "The host stopped the script (" (name result) (when value (str ": " value)) "). The state was rolled back.")])))
@@ -360,12 +412,76 @@ API reference:
             (.catch #(cb [true (ex-message %)])))))
     (cb [true "no preview renderer in this session"])))
 
+(defn tool-view-frames [from to n cb]
+  (if-let [sheet (:sheet @deps)]
+    (if-not (and (integer? from) (integer? to) (integer? n))
+      (cb [true "from, to and count must be integers"])
+      (-> (sheet from to n)
+          (.then (fn [[b64 info]] (cb [false (str "Contact sheet attached: " info) [b64]])))
+          (.catch #(cb [true (ex-message %)]))))
+    (cb [true "no frame renderer in this session"])))
+
+(defn picker-code
+  "The frame picker: a GUI tool with a button per candidate [frame reason],
+  nudges, and a way back to Video Mode."
+  [candidates]
+  (let [fps (st/fps-value @eng/world)
+        btn (fn [pn label cmd] (str "(editor/control :pick_frame " pn " :button {:label " (pr-str label) " :command (fn [] " cmd ")})"))]
+    (str ";; kind: gui\n;; Frame picker generated by the host for the assistant's choice of the held frame.\n"
+         "(defn nudge [d]\n"
+         "  (let [last-frame (dec (:frames (preview/info)))\n"
+         "        h (or (project/held-frame) (preview/playhead))]\n"
+         "    (project/hold-frame (max 0 (min last-frame (+ h d))))))\n"
+         "(editor/create :pick_frame {:title \"Pick the held frame\"})\n"
+         "(editor/panel :pick_frame :candidates {:title \"Candidates (best first)\"})\n"
+         (str/join "\n" (for [[i [f reason]] (map-indexed vector candidates)]
+                          (btn :candidates (str (inc i) ". frame " f " (" (.toFixed (/ f fps) 1) " s)"
+                                                (when-not (str/blank? reason) (str ": " (clip reason 60))))
+                               (str "(project/hold-frame " f ")"))))
+         "\n(editor/panel :pick_frame :nudge {:title \"Nudge the held frame\"})\n"
+         (str/join "\n" (for [d [-10 -1 1 10]] (btn :nudge (str (if (pos? d) "+" "−") (js/Math.abs d) " frame" (when (not= 1 (js/Math.abs d)) "s")) (str "(nudge " d ")"))))
+         "\n(editor/panel :pick_frame :mode {:title \"Mode\"})\n"
+         (btn :mode "Back to Video Mode" "(project/video-mode)")
+         "\n(editor/show :pick_frame)\n")))
+
+(defn- install-picker! [candidates cb]
+  (tool-install "pick_frame" (picker-code candidates) cb))
+
+(defn tool-propose-frames [cands cb]
+  (let [w @eng/world
+        last-frame (dec (st/frames w))
+        cands (vec (for [x (take 6 cands)] [(get x "frame") (str (get x "reason"))]))
+        bad (remove #(and (integer? (first %)) (<= 0 (first %) last-frame)) cands)]
+    (cond
+      (empty? cands) (cb [true "give at least one candidate"])
+      (seq bad) (cb [true (str "frames must be integers from 0 to " last-frame "; got " (str/join ", " (map (comp pr-str first) bad)))])
+      :else
+      (let [best (ffirst cands)
+            before (:doc w)]
+        (try
+          (claim-script! "hold_frame" :macro)
+          (eng/run-code! "hold_frame" (str "(project/hold-frame " best ")") :ai
+                         (fn [[result value :as res]]
+                           (if (#{:committed :approved :none} result)
+                             (install-picker! cands
+                                              (fn [[err? text]]
+                                                (let [fc (or (frame-change before (:doc @eng/world)) (str "frame " best " was already held"))
+                                                      msg (str (name result) (when (= result :approved) " (the user approved the mode switch)")
+                                                               ": " fc
+                                                               (if err? (str "\nThe frame picker could not be installed: " text)
+                                                                   (str "\nThe frame picker pick_frame is open with " (count cands) " candidate(s).")))]
+                                                  (attach-preview cb msg []))))
+                             (macro-done cb "hold_frame" before true res))))
+          (catch :default e (cb [true (ex-message e)])))))))
+
 (defn exec-tool [nm input cb]
   (case nm
     "run_macro" (tool-run-macro (get input "name") (get input "code") (true? (get input "exact")) cb)
     "install_gui_tool" (tool-install (get input "name") (get input "code") cb)
     "get_state" (cb [false (tool-get-state (get input "ids"))])
     "view_preview" (tool-view (get input "frame") (get input "focus") cb)
+    "view_frames" (tool-view-frames (get input "from") (get input "to") (get input "count") cb)
+    "propose_frames" (tool-propose-frames (get input "candidates") cb)
     (cb [true (str "unknown tool " nm)])))
 
 ;; --- the generic tuning panel ------------------------------------------------------
@@ -416,9 +532,15 @@ API reference:
 (defn ensure-tuning!
   "End of a turn: non-exact edits but no GUI tool loaded -> add a generic one."
   []
-  (let [{:keys [turn-tune turn-tune-name turn-gui mode]} @c
+  (let [{:keys [turn-tune turn-tune-name turn-gui turn-frames mode]} @c
         ids (filterv #(st/overlay-exists eng/world %) turn-tune)]
-    (swap! c assoc :turn-tune [])
+    (swap! c assoc :turn-tune [] :turn-frames nil)
+    (when (and (:auto-tune @ui) (not turn-gui) (= mode :user) (seq turn-frames) (= :frame (st/mode @eng/world)))
+      (install-picker! turn-frames
+                       (fn [[err? text]]
+                         (if err?
+                           (show! :error (str "Could not open the frame picker: " text))
+                           (show! :note "Opened the frame picker to choose the held frame.")))))
     (when (and (:auto-tune @ui) (not turn-gui) (= mode :user) (seq ids))
       (let [sid (let [s (str "tune_" turn-tune-name)] (if (> (count s) 60) (subs s 0 60) s))]
         (tool-install sid (tuner-code sid ids)
@@ -458,7 +580,7 @@ API reference:
 
 (defn- start-turn! [m blocks]
   (swap! c (fn [s] (assoc s :turn-start (count (:history s)) :mode m :rounds 0 :final false
-                          :turn-tune [] :turn-tune-name nil :turn-gui false
+                          :turn-tune [] :turn-tune-name nil :turn-gui false :turn-frames nil
                           :sent-seq (:seq s)
                           :history (conj (:history s) {"role" "user" "content" blocks}))))
   (request!))

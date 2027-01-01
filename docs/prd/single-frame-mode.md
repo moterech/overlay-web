@@ -2,7 +2,7 @@
 
 **Status: under discussion.**
 
-A prototype of this design is being tried out; it is not in the repository yet. It does not settle anything: it follows this document and changes with it.
+A prototype of this design exists so it can be tried ([user guide](../GUIDE.md#7-single-frame-mode-hold-one-frame-keep-the-sound)). It does not settle anything: it follows this document and changes with it.
 - The prototype covers:
   - the mode switch, by hand and by the assistant, with approval in either direction;
   - the held frame in the preview, the assistant's images and the export, with the clip's audio kept;

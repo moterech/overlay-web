@@ -42,9 +42,9 @@ The app is already almost entirely client-side: video decoding, preview, renderi
 ## Under discussion
 
 - **Single-Frame Mode:** hold one frame of the clip as the picture for the whole clip, while the audio and length stay unchanged.
-  - A prototype is being tried out; it is not in the repository yet.
+  - A prototype exists for trying it out.
   - Open points include whether a panel is the best way to change the candidate frame.
-  - [PRD](docs/prd/single-frame-mode.md)
+  - [PRD](docs/prd/single-frame-mode.md) · [user guide](docs/GUIDE.md#7-single-frame-mode-hold-one-frame-keep-the-sound)
 - **Reframe the video:** one fixed crop that covers the subject's range of motion, to remove unwanted areas. Zoom and pan are for removing, not an effect. Parked until Single-Frame Mode is settled. [PRD](docs/prd/reframe.md)
 
 ## Later

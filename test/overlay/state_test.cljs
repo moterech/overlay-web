@@ -179,3 +179,47 @@
     (is (= [:overlay :id "1x"] (code-of #(in! w (fn [] (st/overlay-create w "1x" {:type :text}))))))
     (in! w #(st/overlay-create w "lower-third" {:type :text}))
     (is (= [:lower-third] (st/overlay-list w)) "string ids become keywords")))
+
+(defn- with-video [w frames]
+  (swap! w assoc-in [:resources :video_001] {:type :video :width 1920 :height 1080 :fps [30 1] :frames frames :name "v"}))
+
+(deftest single-frame-mode
+  (let [w (fresh)]
+    (with-video w 300)
+    (testing "starts in Video Mode with no held frame"
+      (is (= [:video nil] [(st/mode @w) (st/held-frame @w)])))
+    (testing "holding a frame switches the mode and counts one write"
+      (st/begin! w :run)
+      (st/hold-frame w 120)
+      (is (= 1 (:writes (st/counters w))))
+      (st/commit! w)
+      (is (= [:frame 120] [(st/mode @w) (st/held-frame @w)])))
+    (testing "a mode switch is detected in either direction; changing the held frame is not one"
+      (let [before (:doc @w)]
+        (in! w #(st/hold-frame w 121))
+        (is (not (st/mode-switch? before (:doc @w))))
+        (let [b2 (:doc @w)]
+          (in! w #(st/video-mode w))
+          (is (st/mode-switch? b2 (:doc @w)))
+          (is (st/mode-switch? (:doc @w) b2)))))
+    (testing "Video Mode keeps the held frame for the next switch"
+      (is (= [:video 121] [(st/mode @w) (st/held-frame @w)])))
+    (testing "undo restores the mode"
+      (st/undo! w)
+      (is (= :frame (st/mode @w))))
+    (testing "the frame must exist"
+      (st/begin! w :run)
+      (is (= [:project :frame 300] (code-of #(st/hold-frame w 300))))
+      (is (= [:project :frame -1] (code-of #(st/hold-frame w -1))))
+      (is (= [:project :frame 1.5] (code-of #(st/hold-frame w 1.5))))
+      (st/rollback! w))
+    (testing "holding the same frame again changes nothing"
+      (st/begin! w :run)
+      (st/hold-frame w 121)
+      (is (= 0 (:writes (st/counters w))))
+      (is (nil? (st/commit! w))))
+    (testing "changing the frame rate keeps the held frame on the same picture"
+      (in! w #(st/convert-fps! w 60))
+      (is (= 242 (st/held-frame @w))))
+    (testing "the clip keeps its length: progress and frames don't depend on the mode"
+      (is (= 600 (st/frames @w))))))

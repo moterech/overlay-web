@@ -95,3 +95,18 @@
   (let [[e] (env)
         r (dsl/run! e "m" "(println \"hello\" 1) (preview/seek 30) (preview/playhead)")]
     (is (= [:ok ["hello 1"] "30" [[:preview/seek [30]]]] [(:status r) (:out r) (:value r) (:ops r)]))))
+
+(deftest project-mode-ops
+  (let [[e] (env)
+        world (assoc-in (st/new-world) [:resources :video_001 :frames] 90)]
+    (dsl/sync! e (assoc world :preview {} :playhead 0))
+    (let [r (dsl/run! e "m" "(project/hold-frame 42) [(project/mode) (project/held-frame)]")]
+      (is (= :ok (:status r)) (pr-str (:error r)))
+      (is (= "[:frame 42]" (:value r)) "reads see the script's own switch")
+      (is (= [[:project/hold-frame [42]]] (:ops r)))
+      (let [w (replay world :run (:ops r))]
+        (is (= [:frame 42] [(st/mode @w) (st/held-frame @w)]))))
+    (let [r (dsl/run! e "m" "(project/hold-frame 90)")]
+      (is (= [:project :frame 90] (get-in r [:error :code]))))
+    (let [r (dsl/run! e "m" "(project/video-mode)")]
+      (is (= [[:project/video-mode []]] (:ops r))))))

@@ -90,3 +90,7 @@ img.capture { max-width: 100%; border: 1px solid var(--line); }
 .log-bar { padding: 3px 10px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .log-lines { max-height: 200px; overflow: auto; padding: 0 10px 6px; }
 .lvl-error { color: var(--err); } .lvl-warning { color: var(--sel); } .lvl-audit { color: var(--accent); } .lvl-script { color: var(--ok); }
+
+/* Single-Frame Mode */
+button.mode-on { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+.mode-badge { margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: #1f6feb33; color: #79c0ff; font-size: 12px; white-space: nowrap; }

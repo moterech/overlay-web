@@ -37,6 +37,9 @@
 (defn resource [info]
   {:type :video :width (:width info) :height (:height info) :fps (:fps info) :frames (:frames info) :name (:name info)})
 
+;; {:key [url frame] :bitmap ImageBitmap} for the frame held in Single-Frame Mode.
+(defonce held (atom nil))
+
 ;; --- elements ---------------------------------------------------------------------
 
 (defn- video-el [url]
@@ -62,6 +65,7 @@
 
 (defn detach! []
   (when-let [u (:url @v)] (js/URL.revokeObjectURL u))
+  (reset! held nil)
   (reset! v {:file nil :url nil :el nil :snap nil :info nil}))
 
 (defn source
@@ -103,6 +107,52 @@
       (reset! snap-queue (.catch p (fn [_] nil)))
       p)
     (js/Promise.resolve (consume nil))))
+
+;; --- Single-Frame Mode: the held frame -----------------------------------------------
+
+(defonce ^:private held-pending (atom nil))
+
+(defn- held-key [world] [(:url @v) (st/held-frame world)])
+
+(defn ensure-held!
+  "Promise of the held frame as an ImageBitmap (nil without a video or
+  outside Single-Frame Mode). Cached; the preview redraws when it arrives."
+  [world]
+  (let [k (held-key world)]
+    (cond
+      (or (not= :frame (st/mode world)) (nil? (:snap @v))) (js/Promise.resolve nil)
+      (= k (:key @held)) (js/Promise.resolve (:bitmap @held))
+      (= k (first @held-pending)) (second @held-pending)
+      :else
+      (let [p (-> (with-frame (second k) (fn [el] (when el (js/createImageBitmap el))))
+                  (.then (fn [bm]
+                           (when (= k (first @held-pending)) (reset! held-pending nil))
+                           (when (= k (held-key @eng/world))
+                             (when-let [old (:bitmap @held)] (when (not= old bm) (.close old)))
+                             (reset! held {:key k :bitmap bm})
+                             (eng/changed!))
+                           bm)))]
+        (reset! held-pending [k p])
+        p))))
+
+(defn background
+  "What the preview draws under the overlays: the held frame in Single-Frame
+  Mode (nil until it is ready), otherwise the playing video."
+  [world]
+  (if (= :frame (st/mode world))
+    (let [k (held-key world)]
+      (if (= k (:key @held))
+        (:bitmap @held)
+        (do (ensure-held! world) nil)))
+    (source)))
+
+(defn with-background
+  "Promise of (consume drawable) with what lies under the overlays at frame f:
+  the held frame in Single-Frame Mode, otherwise video frame f."
+  [world f consume]
+  (if (= :frame (st/mode world))
+    (.then (ensure-held! world) consume)
+    (with-frame f consume)))
 
 ;; --- playback -----------------------------------------------------------------------
 
@@ -163,7 +213,7 @@
 (defn- output []
   (mb/Output. #js {:format (mb/Mp4OutputFormat.) :target (mb/BufferTarget.)}))
 
-(defn- export-with-video [world file on-progress max-frames]
+(defn- export-with-video [world file on-progress max-frames still]
   (let [{:keys [width height]} (:doc world)
         fps (st/fps-value world)
         c (canvas width height)
@@ -175,7 +225,9 @@
                               :processedWidth width :processedHeight height
                               :process (fn [^js sample]
                                          (let [f (js/Math.round (* (.-timestamp sample) fps))]
-                                           (.drawImage g (.toCanvasImageSource sample) 0 0 width height)
+                                           ;; Single-Frame Mode: the held frame replaces the picture;
+                                           ;; the clip's audio is still copied unchanged.
+                                           (.drawImage g (or still (.toCanvasImageSource sample)) 0 0 width height)
                                            (render/draw-overlays! g world (st/progress world f) 1)
                                            c))}}
                max-frames (assoc :trim {:start 0 :end (/ max-frames fps)}))]
@@ -220,7 +272,7 @@
         t0 (js/Date.now)]
     (reset! export-job {:t0 t0})
     (-> (if file
-          (export-with-video world file on-progress max-frames)
+          (.then (ensure-held! world) #(export-with-video world file on-progress max-frames %))
           (export-placeholder world on-progress max-frames))
         (.finally #(reset! export-job nil)))))
 

@@ -62,12 +62,15 @@ GUI tools work the same way.
 |---|---|
 | `run_macro {name, code, label, exact}` | Stores a new script version (origin `ai`) and runs it. It returns the outcome: committed counters, a rejection or the error with its line, plus rendered preview images when something visible changed. |
 | `install_gui_tool {name, code}` | Stores and activates a GUI tool. |
-| `view_preview {frame, region}` | Renders another frame or a close-up. |
+| `view_preview {frame, focus}` | Renders another frame, and a close-up of the listed overlays. |
+| `view_frames {from, to, count}` | A contact sheet: one image of up to 24 numbered thumbnails of the video's own frames, used to find frames by content. |
+| `propose_frames {candidates}` | Single-Frame Mode when the frame was found by content: holds the best candidate (the mode switch goes through approval) and installs the generated `pick_frame` picker. |
 | `get_state {ids}` | Full property maps. |
 
 - **Context.** Each user turn starts with an `[Editor context]` block: project facts, the selection, the overlays, and a digest of GUI activity since the last turn (drags, tool-panel edits, undo/redo, approvals, script errors).
 - **Suggestions.** They are throttled, sent as `[GUI events]` turns, and can't call tools.
-- **Tuning rule.** An edit not marked `exact` should end with a GUI tool. If Claude installs none, the host generates a generic `tune_<macro>` panel for up to 6 overlays.
+- **Tuning rule.** An edit not marked `exact` should end with a GUI tool. If Claude installs none, the host generates a generic `tune_<macro>` panel for up to 6 overlays. When the inexact edit changed the held frame, it generates the `pick_frame` frame picker instead.
+- **Choosing the held frame.** A frame the user pointed at (seconds, a frame number, the playhead, an attached capture, an earlier choice) is certain: Claude holds it with `run_macro` and `exact`. Anything found by content goes through `propose_frames` and the picker.
 
 The request uses `claude-opus-5-5` with `output_config.effort` `medium`, a cached system prompt, and server-side refusal fallbacks (`fallbacks: "default"`).
 
@@ -91,6 +94,11 @@ Release builds must finish with no warnings.
 ## Design notes
 
 - **Preview.** It draws the `<video>` element directly onto the canvas; exact frames for export and assistant images come from a second, seeked video element. There is no frame cache on disk.
+- **Single-Frame Mode.** The document has `:mode` (`:video` or `:frame`) and `:held-frame`.
+  - The held frame is captured once from the snapshot video element as an `ImageBitmap` and cached. `video/background` gives the preview either that bitmap or the playing video.
+  - `with-background` does the same for the assistant's images, and the export's per-frame callback draws the bitmap in place of the decoded frame while the audio is copied as usual. The main video element keeps playing in the preview, so the audio stays in sync.
+  - Every use of the snapshot element (held-frame capture, assistant images, contact sheets) goes through `video/with-frame`, which serialises seeks and lets the caller draw while the element still shows the requested frame.
+  - `engine/commit-or-approve!` treats a change of `:mode` by a script or the assistant as needing approval regardless of the counters. Frame-rate changes rescale `:held-frame`.
 - **Fonts.** The renderer uses a fixed font list with CJK fallbacks, so Japanese text looks the same in the preview, the assistant's images and the export.
 - **Project files** are plain EDN: one map with `:format "overlay-web-project/2"`, `:state` and `:project`.
   - They are written with one top-level key per line.
